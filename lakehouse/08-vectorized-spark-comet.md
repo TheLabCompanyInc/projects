@@ -1,0 +1,60 @@
+# Vectorized execution for Spark: native operators with DataFusion Comet
+
+**12 weeks · laptop (a 16-core machine or cloud VM for SF100 runs).** Spark runs most lakehouse ETL and SQL, but its default engine processes rows inside the JVM. Vectorized engines process a batch of column values per call in native code, which uses CPU caches and SIMD instructions far better. Databricks built Photon for this; the open-source counterparts plug a native engine under an unchanged Spark API. Apache DataFusion Comet runs Spark plans on DataFusion, a Rust query engine on Apache Arrow. Apache Gluten runs them on Meta's Velox, a C++ engine. Both replace supported operators with native ones and fall back to Spark for the rest. Work on Comet's native operators, scans and fallbacks, and measure speedups on TPC-H, TPC-DS and ClickBench. Two tracks: an open-source track in Comet and a self-contained track that needs no upstream merge.
+
+**Difficulty: Advanced**
+
+**Skills to start:** Rust, Java or Scala basics, SQL and reading query plans (EXPLAIN), data structures (hash tables, sorting), computer-architecture basics (caches, branch prediction).
+
+**Why it is worth solving.** Native vectorized execution for Spark is now offered across the industry. Databricks runs Spark SQL on [Photon](https://docs.databricks.com/aws/en/compute/photon) ([SIGMOD 2022](https://people.eecs.berkeley.edu/~matei/papers/2022/sigmod_photon.pdf)). Microsoft Fabric's [native execution engine](https://learn.microsoft.com/en-us/fabric/data-engineering/native-execution-engine-overview) is built on Velox and Gluten. Meta built [Velox](https://github.com/facebookincubator/velox) ([VLDB 2022](https://www.vldb.org/pvldb/vol15/p3372-pedreira.pdf)) to share one engine across Spark, Presto and other systems. Snowflake is hiring to translate "Spark workloads into efficient execution" on its own engine. An [AWS Labs benchmark](https://awslabs.github.io/data-on-eks/docs/benchmarks/spark-gluten-velox-comet-benchmark) on 3 TB TPC-DS found Gluten 1.6.0 and Comet 0.16.0 within 9% of each other overall, with a wide spread per query. [ClickBench](https://github.com/ClickHouse/ClickBench) lists Spark, Spark with Comet, Spark with Gluten and Spark with Auron side by side. The hard parts are matching Spark's semantics exactly (wrong results are worse than slow ones), avoiding copies and row-to-column conversions at the boundary between Spark and native code, and keeping memory under control so operators spill instead of crashing. On the AI side, DataFusion is also the query engine inside [Lance](https://github.com/lancedb/lance), a columnar format for multimodal AI data, so the same engine work carries over to AI data systems.
+
+**What students learn (technical)**
+
+- Vectorized execution: batch-at-a-time operators, selection vectors, and why they beat row-at-a-time interpretation ([MonetDB/X100](https://www.cidrdb.org/cidr2005/papers/P19.pdf)); vectorization against code generation ([Kersten et al.](https://www.vldb.org/pvldb/vol11/p2209-kersten.pdf))
+- Columnar memory: the [Arrow format](https://arrow.apache.org/docs/format/Columnar.html), validity bitmaps, dictionary encoding, and zero-copy handoff between the JVM and native code through the [Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html)
+- How a query engine is built from replaceable parts: logical and physical plans, operators, and expressions ([DataFusion, SIGMOD 2024](https://andrew.nerdnetworks.org/pdf/SIGMOD-2024-lamb.pdf))
+- Plan offload: how Spark's columnar rules ([SparkSessionExtensions](https://github.com/apache/spark/blob/master/sql/core/src/main/scala/org/apache/spark/sql/SparkSessionExtensions.scala), [Columnar.scala](https://github.com/apache/spark/blob/master/sql/core/src/main/scala/org/apache/spark/sql/execution/Columnar.scala)) let an accelerator replace operators, and how per-operator fallback works ([Comet plugin overview](https://datafusion.apache.org/comet/contributor-guide/plugin_overview.html))
+- Semantic compatibility: matching Spark's null, overflow, decimal and ordering rules, and testing for it ([operator compatibility](https://datafusion.apache.org/comet/user-guide/latest/compatibility/operators.html))
+- Scan performance: Parquet row-group and page pruning, and filter pushdown that can help or hurt
+- Memory accounting and spilling in hash joins and aggregates
+- Benchmarking and profiling native code under a JVM: flame graphs, per-query speedups, and variance ([Comet profiling](https://datafusion.apache.org/comet/contributor-guide/profiling.html))
+
+**Track A: open source (Apache DataFusion Comet)**
+
+- *Why Comet.* Three engines were measured; issues and pull requests not written by bots, May–Jul 2026 against Aug–Oct:
+  - [apache/datafusion-comet](https://github.com/apache/datafusion-comet): 971 → 2,169 (2.2×). Issues 335 → 995. One maintainer filed 594 of the Aug–Oct issues, but issues from everyone else still rose from 91 to 401.
+  - [apache/datafusion](https://github.com/apache/datafusion): 1,927 → 2,777 (1.4×). The larger, more general engine; a good second choice and the place many Comet fixes land.
+  - [apache/incubator-gluten](https://github.com/apache/incubator-gluten): 613 → 760 (1.2×). Growing more slowly, and most native operator work happens in Velox, a separate C++ repository.
+- *Work area, not a fixed issue list.* In Aug–Oct, 322 Comet pull requests by 48 authors outside the DataFusion committer list were merged. On 2026-11-21, Comet had 793 open issues; 430 had no assignee, and 326 of those had no linked open pull request. New issues arrive at 112–146 a month from people other than the main maintainer. Claim an issue by commenting `take` ([contributing guide](https://datafusion.apache.org/comet/contributor-guide/contributing.html)); there is a weekly contributor call. Small contributions go in under the Apache License; an [ICLA](https://www.apache.org/licenses/contributor-agreements.html) is needed only for large contributions or commit rights. Comet is a DataFusion subproject and has no separate AI policy. DataFusion's [AI policy](https://datafusion.apache.org/contributor-guide/ai-policy.html) applies: AI-assisted pull requests are welcome, but authors must understand every line and reply to reviewers in their own words. Pull requests from autonomous agents are not accepted. The issues below are examples: pick and claim yours in week 1, and post a short design on performance issues before writing code.
+- *Example open, unassigned issues (2026-11-21):* [#6908 native filter copies surviving rows, so filter-then-aggregate is slower than Spark](https://github.com/apache/datafusion-comet/issues/6908) · [#6717 vectorize the lower-bound check in native date_trunc](https://github.com/apache/datafusion-comet/issues/6717) · [#6903 CROSS JOIN falls back to Spark](https://github.com/apache/datafusion-comet/issues/6903) · [#4988 row-level Parquet filter pushdown slows TPC-H Q6 by 80%](https://github.com/apache/datafusion-comet/issues/4988) · [#6752 stop ending Spark-to-Arrow batches at file boundaries](https://github.com/apache/datafusion-comet/issues/6752)
+- *Work:* take two or three issues to merged pull requests. Correctness work needs a test that compares Comet's answer with Spark's. Performance work needs before-and-after numbers from Comet's [benchmark scripts](https://github.com/apache/datafusion-comet/tree/main/benchmarks) ([benchmarking guide](https://datafusion.apache.org/comet/contributor-guide/benchmarking.html)). For #6903 the previous author's draft pull request was closed unmerged; read it before starting. Many Comet issues are filed with detailed analysis, so check the issue for a proposed approach first.
+- *Deliverables:* merged pull requests with tests; per-query before-and-after timings.
+
+**Track B: self-contained**
+
+- Build a small native vectorized operator library in Rust on [arrow-rs](https://github.com/apache/arrow-rs): a filter with selection vectors, a projection, and a grouped hash aggregate (sum, count, avg). Write three versions of the filter and aggregate: row at a time, batch at a time, and batch at a time with SIMD-friendly loops or selection vectors. Measure each on TPC-H Q1 and Q6 data.
+- Offload from Spark: write a Spark extension with a columnar rule that replaces Parquet scan, filter, project and partial aggregate with your native operators. Pass batches across JNI with the Arrow C Data Interface. Fall back to Spark for any expression or type you do not support, and print which operators were offloaded or fell back and why.
+- Check correctness by comparing every result with vanilla Spark. Then compare speed against vanilla Spark, Comet and Gluten at TPC-H SF1 and SF10, and on the ClickBench queries your operators can run.
+- *Deliverables:* the library and Spark extension with tests; a report on per-query speedups, the cost of the JVM-native boundary, and the fallback rate.
+
+**Timeline**
+
+1. Weeks 1–2: build Comet from source ([development guide](https://datafusion.apache.org/comet/contributor-guide/development.html)), run TPC-H with and without Comet, read the plans and find which operators fall back; claim issues (Track A) or generate TPC-H data with [tpchgen-rs](https://github.com/clflushopt/tpchgen-rs) (Track B).
+2. Weeks 3–5: reproduce the chosen issues and post designs (Track A), or build the row and batch versions of filter and aggregate (Track B).
+3. Weeks 6–9: fix the issues with tests (Track A), or build the Spark extension, JNI handoff and fallback rules (Track B).
+4. Weeks 10–11: run TPC-H, TPC-DS and ClickBench at several scale factors; profile the slowest queries.
+5. Week 12: write up.
+
+**Industry benchmark.** [TPC-H](https://www.tpc.org/tpch/) (22 queries) and [TPC-DS](https://www.tpc.org/tpcds/) (99 queries) are the standard decision-support workloads; Comet publishes per-query [TPC-DS results](https://datafusion.apache.org/comet/contributor-guide/benchmark-results/tpc-ds.html) with each release, and the [AWS Labs benchmark](https://awslabs.github.io/data-on-eks/docs/benchmarks/spark-gluten-velox-comet-benchmark) compares Comet and Gluten at 3 TB. [ClickBench](https://github.com/ClickHouse/ClickBench) ([results](https://benchmark.clickhouse.com/)) runs 43 queries on one wide web-analytics table and includes Spark, Comet, Gluten and DataFusion entries; DataFusion's own [benchmark scripts](https://github.com/apache/datafusion/tree/main/benchmarks) run it too. Report per-query speedup over vanilla Spark, total time, and run-to-run variance; never publish TPC results as official TPC scores.
+
+**Team.** One student owns the Spark and Comet builds, data generation and benchmark runs, one the native code (fixes or operators), and one correctness testing, profiling and the write-up. About 12–15 hours a week each.
+
+**Who's hiring**
+
+- *US:* [Snowflake](https://jobs.ashbyhq.com/snowflake/57131f28-cdf8-4776-aa87-8f9339e494ab), [SingleStore](https://job-boards.greenhouse.io/singlestore/jobs/8205427), [MotherDuck](https://jobs.ashbyhq.com/MotherDuck/111fd8f5-a8ad-4aa4-937f-79da7c2184db)
+- *India:* [Databricks Bengaluru](https://databricks.com/company/careers/open-positions/job?gh_jid=8829029002), [StarTree](https://job-boards.greenhouse.io/startree/jobs/6142775004)
+- *Indian startups in this area:* [e6data](https://www.entrepreneur.com/en-in/news-and-trends/accel-and-beenext-back-data-intelligence-platform-e6data/480021)
+- *Job listings, November 2026:* Spark: US 3,136, India up to 19,849; Databricks: US 3,265, India 6,375; Rust: US 1,827, India 121 (US from Dice, India from Naukri)
+- *Hiring trend, past year:* US: Rust 7.5% → 8.5% and Java/Scala 3.8% → 4.2% of Hacker News "Who is hiring" posts. India: AI/ML postings +32%, GCC postings +18% ([Naukri JobSpeak, Oct 2026](https://www.staffingindustry.com/news/global-daily-news/indias-white-collar-hiring-jumps-14-in-october-auto-sector-leads)).
+
+**Job fit.** High for query-engine, Spark-runtime and data-platform performance roles. Barrier: high (Rust, Spark internals and performance work).

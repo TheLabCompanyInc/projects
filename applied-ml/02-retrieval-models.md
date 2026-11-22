@@ -1,0 +1,55 @@
+# Retrieval models: dense, sparse, late-interaction and reranking with Sentence Transformers
+
+**12 weeks · laptop and one GPU (a free Colab or Kaggle GPU is enough for small models).** Retrieval-augmented generation and AI search depend on the model that turns text into something searchable. There are four common designs. A dense embedding model maps each text to one vector. A learned sparse model such as SPLADE maps it to weighted vocabulary terms, which an inverted index can serve. A late-interaction model such as ColBERT keeps one vector per token and matches query tokens to document tokens. A cross-encoder reranker reads the query and document together and rescores the top results. Each design trades quality against index size and latency differently, and each works better after fine-tuning on the target domain. Sentence Transformers is the open-source Python library used to train and run all four. Work on its encoders, losses and evaluators, and on the MTEB benchmark that scores them, then fine-tune and compare the four designs on standard retrieval benchmarks. Two tracks: an open-source track in Sentence Transformers and MTEB and a self-contained track that needs no upstream merge.
+
+**Difficulty: Intermediate**
+
+**Skills to start:** Python, PyTorch basics (tensors, training loops), the transformer architecture at a high level, linear algebra (dot products, cosine similarity), basic probability.
+
+**Why it is worth solving.** Search products now ship all four designs, so teams must choose among them and tune them. Elastic's [ELSER](https://www.elastic.co/docs/explore-analyze/machine-learning/nlp/ml-nlp-elser) and OpenSearch's [neural sparse search](https://docs.opensearch.org/latest/vector-search/ai-search/neural-sparse-search/) serve learned sparse models from an inverted index. [Vespa](https://docs.vespa.ai/en/rag/embedding.html#colbert-embedder), [Qdrant](https://qdrant.tech/documentation/concepts/vectors/#multivectors) and [Weaviate](https://docs.weaviate.io/weaviate/tutorials/multi-vector-embeddings) store multi-vector, ColBERT-style embeddings. [Cohere](https://docs.cohere.com/docs/rerank-overview) and [Pinecone](https://docs.pinecone.io/guides/search/rerank-results) sell rerankers as a second stage after first-stage retrieval. Dense models are ranked on the public [MTEB leaderboard](https://huggingface.co/spaces/mteb/leaderboard), but a model that ranks well there can still fall behind BM25 out of domain, which is what [BEIR](https://arxiv.org/abs/2104.08663) was built to show, and queries that need reasoning remain hard for all of them ([BRIGHT](https://github.com/xlang-ai/BRIGHT)). The hard parts are choosing a design for a given corpus and latency budget, fine-tuning with good hard negatives, keeping sparse vectors sparse enough to serve, and measuring all of it on benchmarks whose data is clean.
+
+**What students learn (technical)**
+
+- Bi-encoders and contrastive training: in-batch negatives, the InfoNCE (multiple negatives ranking) loss and hard-negative mining ([DPR](https://arxiv.org/abs/2004.04906); [training overview](https://sbert.net/docs/sentence_transformer/training_overview.html); [loss overview](https://sbert.net/docs/sentence_transformer/loss_overview.html))
+- Learned sparse retrieval: term expansion through the masked-language-model head, FLOPS regularization and the trade-off between sparsity and quality ([SPLADE v2](https://arxiv.org/abs/2109.10086); [sparse encoder training](https://sbert.net/docs/sparse_encoder/training_overview.html))
+- Late interaction: per-token embeddings, MaxSim scoring and the index-size cost of storing many vectors per document ([ColBERTv2](https://arxiv.org/abs/2112.01488); [multi-vector encoder training](https://sbert.net/docs/multi_vector_encoder/training_overview.html))
+- Cross-encoder reranking and distilling a reranker into a faster retriever with margin-MSE ([Hofstätter et al.](https://arxiv.org/abs/2010.02666); [cross-encoder training](https://sbert.net/docs/cross_encoder/training_overview.html))
+- Embedding compression: Matryoshka representations and quantization, and how much quality each costs ([Matryoshka](https://arxiv.org/abs/2205.13147))
+- Retrieval evaluation: nDCG@10, recall@k and MRR, zero-shot transfer across domains, and how duplicates or leaked test data distort a benchmark ([MTEB](https://arxiv.org/abs/2210.07316); [MMTEB](https://arxiv.org/abs/2502.13595))
+
+**Track A: open source (Sentence Transformers, with MTEB)**
+
+- *Work area, not a fixed issue list.* Sentence Transformers is growing. Issues and pull requests not written by bots went from 141 (May–Jul 2026) to 403 (Aug–Oct), with 114 more in November 1–21. New issues arrive at about 15 a month, and 29 open, unassigned issues were opened between May and November 21. Pull requests from 84 authors outside the maintainer team were merged in Aug–Oct (190 of 271 merged). Most of its 1,271 open issues are an old backlog, so prefer recent ones. [MTEB](https://github.com/embeddings-benchmark/mteb), the benchmark that scores these models, is a second target: 458 to 752 issues and pull requests over the same periods, about 73 new issues a month, 258 of 309 open issues with no assignee and no linked open pull request, and 303 outside pull requests from 89 authors merged in Aug–Oct. Sentence Transformers asks contributors to own every line, include a runnable reproducer and before-and-after measurements, and disclose significant AI assistance in the pull request ([CONTRIBUTING](https://github.com/huggingface/sentence-transformers/blob/main/CONTRIBUTING.md)). MTEB has checklists for adding a [dataset](https://github.com/embeddings-benchmark/mteb/blob/main/docs/contributing/adding_a_dataset.md) or a [model](https://github.com/embeddings-benchmark/mteb/blob/main/docs/contributing/adding_a_model.md). The issues below are examples: pick yours in week 1 and comment on the issue before starting.
+- *Example open, unassigned issues (2026-11-21):* [#4377 inconsistent scores in semantic_search_usearch](https://github.com/huggingface/sentence-transformers/issues/4377) · [#4060 inputs are silently truncated at max_seq_length](https://github.com/huggingface/sentence-transformers/issues/4060) · [#3996 no constructor argument for query and document length on MultiVectorEncoder](https://github.com/huggingface/sentence-transformers/issues/3996) · [MTEB #5903 every relevant passage appears three times in a retrieval corpus](https://github.com/embeddings-benchmark/mteb/issues/5903) · [MTEB #5866 predictions file keeps the first model's metadata](https://github.com/embeddings-benchmark/mteb/issues/5866)
+- *Work:* take two or three issues to merged pull requests, at least one in Sentence Transformers. Bug fixes need a reproducer and a regression test that fails before the fix. Changes to scores or speed need before-and-after numbers on an MTEB or BEIR task. Benchmark data fixes in MTEB need the affected scores re-run for a few models.
+- *Deliverables:* merged fixes with tests; before-and-after scores or timings.
+
+**Track B: self-contained**
+
+- Pick one domain from BEIR (for example SciFact, FiQA or NFCorpus) and start from small public checkpoints: a dense model, a SPLADE model and a cross-encoder of similar size, all loaded through Sentence Transformers. Add BM25 as the baseline.
+- Fine-tune each on the domain's training split or on synthetic queries generated for the corpus, with mined hard negatives. Then distil the cross-encoder's scores into the dense model and measure the gain.
+- Compare all designs, and a dense-plus-reranker pipeline, on nDCG@10, recall@100, index size and query latency. Run the dense model again with Matryoshka truncation and int8 or binary quantization. Optionally add a late-interaction model and BRIGHT queries to test reasoning-heavy retrieval.
+- Check the evaluation data for duplicate passages and for overlap between training and test queries, and report how much each changes the scores.
+- *Deliverables:* training and evaluation code with tests; a report on quality, index size and latency for each design, before and after fine-tuning.
+
+**Timeline**
+
+1. Weeks 1–2: install Sentence Transformers from source, run the four quickstarts ([quickstart](https://sbert.net/docs/quickstart.html)), evaluate a pretrained model on a BEIR task with MTEB; pick issues (Track A) or a domain and checkpoints (Track B).
+2. Weeks 3–5: reproduce the chosen issues and comment with a plan (Track A), or build the evaluation harness and BM25 and zero-shot baselines (Track B).
+3. Weeks 6–9: fix the issues with tests (Track A), or fine-tune the dense, sparse and reranker models, then distil (Track B).
+4. Weeks 10–11: measure quality, index size and latency, with compression and the data checks.
+5. Week 12: write up.
+
+**Industry benchmark.** [BEIR](https://github.com/beir-cellar/beir) ([paper](https://arxiv.org/abs/2104.08663)): 18 retrieval datasets scored by nDCG@10, the standard test of whether a retriever generalizes beyond the domain it was trained on. [MTEB](https://github.com/embeddings-benchmark/mteb) ([paper](https://arxiv.org/abs/2210.07316)) includes the BEIR retrieval tasks among many others and backs the public [leaderboard](https://huggingface.co/spaces/mteb/leaderboard) that model vendors report against. [BRIGHT](https://github.com/xlang-ai/BRIGHT): 1,385 real queries across 12 datasets (StackExchange, LeetCode, math competitions) where finding the relevant document takes reasoning. Report nDCG@10 per dataset, not only the average, and give index size and p50 and p95 query latency with every quality number.
+
+**Team.** One student owns data, the evaluation harness and benchmark runs, one the fixes or the training code, and one compression, latency measurement and the write-up. About 12–15 hours a week each.
+
+**Who's hiring**
+
+- *US:* [Cohere](https://jobs.ashbyhq.com/cohere/d5cc437c-2397-4c1a-9d12-3a2bf64d98ea), [Pinecone](https://jobs.ashbyhq.com/pinecone/7ef089cb-a721-4ad8-a6d0-c390e64991d2), [Exa](https://jobs.ashbyhq.com/exa/67310301-d019-4290-9c79-e8d6e70d5d50)
+- *India:* [Databricks](https://databricks.com/company/careers/open-positions/job?gh_jid=8924868002), [Sarvam](https://jobs.ashbyhq.com/sarvam/e9fb1269-fc4b-4879-aa35-0b75a8c83611)
+- *Indian startups in this area:* [Mem0](https://inc42.com/buzz/mem0-raises-24-mn-to-scale-its-ai-memory-infrastructure/), [SiftHub](https://www.outlookbusiness.com/companies/ai-platform-sifthub-raises-55-million-led-by-matrix-partners-india-and-blume-ventures)
+- *Job listings, November 2026:* LLM: US 7,914, India 22,402 (US from Dice, India from Naukri)
+- *Hiring trend, past year:* US: search and retrieval 1.4% → 2.0% and RAG 1.3% → 2.5% of Hacker News "Who is hiring" posts. India: AI/ML postings +32%, GCC postings +18% ([Naukri JobSpeak, Oct 2026](https://www.staffingindustry.com/news/global-daily-news/indias-white-collar-hiring-jumps-14-in-october-auto-sector-leads)).
+
+**Job fit.** High for search, retrieval and applied-ML roles on RAG and AI search products. Barrier: medium (training on a GPU and careful evaluation).
