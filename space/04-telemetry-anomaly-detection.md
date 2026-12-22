@@ -1,5 +1,7 @@
 # Telemetry anomaly detection for satellite operations
 
+**Taken by:** Mar Baselios College of Engineering and Technology (MBCET), December 2026.
+
 **12 weeks · laptop.** A satellite sends back thousands of telemetry channels, and operators cannot watch them all. Anomaly detectors flag unusual behavior, but they raise too many false alarms and seldom say why. Build a detector for real satellite telemetry that uses relationships between channels, including a zero-shot time-series foundation model as one forecaster, score it on ESA's public anomaly benchmark, and give operators a triage view that names the channels and time window behind each alert. Two tracks: an open-source track in Darts, a time-series forecasting and anomaly-detection library, and a self-contained track that needs no upstream merge.
 
 **Difficulty: Beginner to intermediate**
