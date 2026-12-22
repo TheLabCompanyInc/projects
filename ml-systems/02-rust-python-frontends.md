@@ -1,7 +1,5 @@
 # Rust and Python frontends: differential testing and host overhead
 
-**Taken by:** Mar Baselios College of Engineering and Technology (MBCET), December 2026.
-
 **12 weeks · laptop, plus a few GPU hours at the end.** vLLM is replacing its Python API server with a Rust one. Find every place the two behave differently, fix the gaps, and measure how much CPU-side overhead each adds to a request. Two tracks: an open-source track in vLLM and a self-contained track that needs no upstream merge.
 
 **Difficulty: Intermediate**
