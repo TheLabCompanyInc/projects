@@ -1,7 +1,5 @@
 # Finding and fixing lowering bugs in the Triton compiler
 
-**Taken by:** BMS College of Engineering (BMS CoE), December 2026.
-
 **12 weeks · Linux laptop or desktop; an NVIDIA GPU of compute capability 8.0 or newer (RTX 30-series or later) helps but is not required.** Triton is a language and compiler that turns short Python functions into fast GPU programs ("kernels"). PyTorch's compiler generates Triton kernels, and so does the vLLM serving engine through it. Each kernel passes through a chain of MLIR "lowering" steps, each rewriting the program into a form closer to the hardware, down to GPU assembly (PTX on NVIDIA). A bug in any step produces a compiler crash, wrong results, or code that a given GPU cannot run. Find such bugs systematically and fix them. Two tracks: an open-source track in Triton and a self-contained track that needs no upstream merge.
 
 **Difficulty: Intermediate**

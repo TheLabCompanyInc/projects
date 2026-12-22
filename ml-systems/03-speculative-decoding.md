@@ -1,7 +1,5 @@
 # Speculative decoding: verification and drafting
 
-**Taken by:** BMS College of Engineering (BMS CoE), December 2026.
-
 **12 weeks · one NVIDIA GPU with 16 GB or more (a gaming card or a cloud GPU), Linux with CUDA; some Track A issues need a few hours on a rented data-center GPU; no LLM API credits.** A large language model writes one token (a word piece) per forward pass, so long answers are slow. Speculative decoding lets a small draft model guess several tokens ahead, and the large target model checks all of them in one pass. A rejection-sampling rule decides which guesses to keep, so the output follows exactly the distribution the target model alone would produce. Make the checking step (verification) faster and the drafting smarter, and build tests that catch any change in the output. Two tracks: an open-source track in vLLM and a self-contained track that needs no upstream merge.
 
 **Difficulty: Advanced**
