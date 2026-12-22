@@ -1,5 +1,7 @@
 # Robot log analytics on the GPU: synchronizing, segmenting and triaging multimodal demonstrations with Rust and CUDA
 
+**Taken by:** Mar Baselios College of Engineering and Technology (MBCET), December 2026.
+
 **12 weeks · GPU only.** A robot demonstration is recorded as many sensor streams at once: cameras, microphones, force/torque, joint states. Each stream runs at its own rate and has its own timestamps. Before anyone can learn from these logs or debug a failed run, the streams have to be aligned and each run cut into phases (pick, insert, remove, place), and the point where a run failed has to be found. Done in Python, this is slow at dataset scale. Build a Rust library with CUDA kernels that does it fast on the public REASSEMBLE dataset, and measure speed and accuracy against published baselines. Two tracks: an open-source track in rosbag2, the ROS 2 recording and playback tool, and a self-contained track that needs no upstream merge.
 
 **Difficulty: Advanced**
